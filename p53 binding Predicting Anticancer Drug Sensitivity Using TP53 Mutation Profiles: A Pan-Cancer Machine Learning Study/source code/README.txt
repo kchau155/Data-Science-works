@@ -257,3 +257,207 @@ confirmation of wild-type TP53 status.
 
 The processed datasets established the foundation for subsequent
 data integration and exploratory analysis.
+
+
+# 3. Data Integration
+
+## 3.1 Integration Objective
+
+The objective of data integration was to construct a unified
+analytical dataset containing drug-response measurements, cancer
+cell model characteristics, and TP53 mutation information.
+
+The filtered GDSC2 dataset served as the primary dataset, with
+individual drug-response observations representing the unit of
+analysis.
+
+The standardized model_id variable was used to establish relationships
+between the three datasets.
+
+## 3.2 Mutation Record Aggregation
+
+Initial inspection of the filtered mutation dataset revealed that
+individual cell lines could contain multiple TP53 mutation records.
+
+| TP53 Records per Cell Line | Number of Cell Lines |
+|---|---:|
+| 1 | 561 |
+| 2 | 79 |
+| 3 | 5 |
+| **Total** | **645** |
+
+Directly merging individual mutation records with drug-response
+observations could introduce unintended row duplication.
+
+For example, a cell line tested against three compounds and containing
+two TP53 mutation records would produce six observations through an
+unaggregated merge.
+
+To prevent this issue, TP53 mutation records were aggregated by
+model_id before integration.
+
+The aggregation process generated the following variables.
+
+| Variable | Description |
+|---|---|
+| model_id | Unique cell model identifier |
+| TP53_Record_Count | Number of recorded TP53 mutations |
+| TP53_Effects | Distinct mutation effect categories |
+| TP53_Protein_Mutations | Recorded protein-level alterations |
+
+Aggregation reduced 734 individual mutation records to 645 unique
+cell-model summaries while preserving mutation counts and associated
+annotations.
+
+## 3.3 Dataset Merging
+
+Data integration was performed through sequential left joins using
+model_id as the common identifier.
+
+### Stage 1 — Cell Model Metadata Integration
+
+The filtered GDSC2 dataset was merged with cell model metadata to
+incorporate tissue classification, cancer type, patient identifiers,
+and experimental model information.
+
+### Stage 2 — TP53 Mutation Integration
+
+The aggregated TP53 mutation dataset was merged with the combined
+drug-response and cell model metadata dataset.
+
+### Stage 3 — Mutation Status Classification
+
+Mutation-record availability was evaluated using information from
+the complete mutation summary dataset.
+
+A categorical variable named Mutation_Record_Status was created
+to distinguish the three mutation-record groups.
+
+### Dataset Dimensions During Integration
+
+| Integration Stage | Rows | Columns |
+|---|---:|---:|
+| Filtered GDSC2 dataset | 2,695 | 6 |
+| Aggregated TP53 dataset | 645 | 4 |
+| Following metadata integration | 2,695 | 12 |
+| Following TP53 integration | 2,695 | 15 |
+| Following mutation-status classification | 2,695 | 16 |
+
+The use of left joins preserved the original drug-response
+observations throughout the integration process.
+
+## 3.4 Mutation Status Classification
+
+Cell lines were assigned to one of three mutually exclusive
+mutation-record categories.
+
+| Classification | Definition |
+|---|---|
+| TP53 Recorded | At least one recorded TP53 mutation |
+| Other Mutations Only | Recorded mutations in other genes without a recorded TP53 mutation |
+| No Mutation Records | No matching mutation records in the available mutation dataset |
+
+This classification distinguished the absence of recorded TP53
+mutations from the absence of available mutation information.
+
+### Distribution by Unique Cell Line
+
+| Mutation Status | Cell Lines | Percentage |
+|---|---:|---:|
+| TP53 Recorded | 645 | 66.63% |
+| Other Mutations Only | 305 | 31.51% |
+| No Mutation Records | 18 | 1.86% |
+| **Total** | **968** | **100.00%** |
+
+### Distribution by Drug-Response Observation
+
+| Mutation Status | Observations |
+|---|---:|
+| TP53 Recorded | 1,798 |
+| Other Mutations Only | 846 |
+| No Mutation Records | 51 |
+| **Total** | **2,695** |
+
+Cell lines without mutation records were retained within the
+integrated dataset for descriptive analysis and subsequently
+excluded from the primary statistical comparison.
+
+## 3.5 Integration Validation
+
+Following integration, validation procedures were conducted to
+evaluate whether the merging process introduced unintended
+duplication, missing information, or inconsistent observations.
+
+| Validation Measurement | Result |
+|---|---:|
+| Original drug-response observations | 2,695 |
+| Integrated observations | 2,695 |
+| Observations lost during integration | 0 |
+| Unintended additional observations | 0 |
+| Unique cell models | 968 |
+| Duplicate model–drug combinations | 0 |
+| Missing LN_IC50 values | 0 |
+| Missing AUC values | 0 |
+| Missing tissue classifications | 0 |
+| Missing cancer types | 0 |
+| Missing patient identifiers | 0 |
+| Inconsistent TP53 record counts | 0 |
+
+The original drug-response observation count was preserved throughout
+integration.
+
+Mutation record counts were independently compared against the
+filtered TP53 dataset to verify the consistency of aggregated
+mutation information.
+
+All 734 TP53 mutation records were reconciled across the 645
+TP53-recorded cell lines.
+
+## 3.6 Final Integrated Dataset
+
+The completed analytical dataset was exported as
+`integrated_dataset.csv`.
+
+| Dataset Characteristic | Count |
+|---|---:|
+| Total Observations | 2,695 |
+| Total Variables | 16 |
+| Unique Cell Lines | 968 |
+| Unique Patient Identifiers | 968 |
+| Tissue Categories | 28 |
+| Cancer Types | 42 |
+| Detailed Cancer Classifications | 168 |
+| Selected Compounds | 3 |
+
+### Final Dataset Schema
+
+| Variable | Description |
+|---|---|
+| model_id | Unique cell model identifier |
+| CELL_LINE_NAME | Original GDSC2 cell-line name |
+| DRUG_ID | Compound identifier |
+| DRUG_NAME | Compound name |
+| LN_IC50 | Natural logarithm of IC50 |
+| AUC | Area under the fitted dose-response curve |
+| patient_id | Associated patient identifier |
+| model_name | Standardized cell model name |
+| tissue | Tissue classification |
+| cancer_type | General cancer classification |
+| cancer_type_detail | Detailed cancer classification |
+| model_type | Experimental model classification |
+| TP53_Record_Count | Number of recorded TP53 mutations |
+| TP53_Effects | Aggregated mutation effects |
+| TP53_Protein_Mutations | Aggregated protein alterations |
+| Mutation_Record_Status | Mutation-record classification |
+
+## 3.7 Integration Summary
+
+The integration process produced a unified dataset containing
+2,695 drug-response observations across 968 unique cancer cell lines.
+
+The resulting dataset preserved the original response measurements,
+incorporated relevant biological classifications, and maintained
+information concerning mutation frequency and mutation effects.
+
+The completed dataset was subsequently used for exploratory data
+analysis, statistical evaluation, and predictive modeling preparation.
