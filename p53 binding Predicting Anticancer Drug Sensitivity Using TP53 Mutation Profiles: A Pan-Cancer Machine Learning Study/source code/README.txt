@@ -112,3 +112,148 @@ comparative compounds with distinct mechanisms of action.
 The selected compounds provided a basis for investigating whether
 the relationship between TP53 mutation status and drug response
 was consistent across different pharmacological mechanisms.
+
+
+# 2. Data Cleaning and Preparation
+
+## 2.1 Initial Data Assessment
+
+An initial data audit was conducted using Python and Pandas to
+evaluate the structure, completeness, consistency, and suitability
+of the acquired datasets.
+
+The assessment included the following procedures.
+
+- Examination of dataset dimensions and column names
+- Identification of variable data types
+- Calculation of missing values and missing-value percentages
+- Identification of duplicate observations
+- Examination of unique identifiers
+- Evaluation of drug-response coverage
+- Investigation of repeated compound identifiers
+
+The original datasets were preserved separately from processed
+datasets to maintain reproducibility and allow subsequent
+verification of preprocessing decisions.
+
+## 2.2 Drug-Response Filtering
+
+The GDSC2 dataset was filtered to retain observations associated
+with the three selected compounds.
+
+During the initial assessment, two separate drug identifiers were
+identified for Docetaxel.
+
+| Compound | Drug ID | Processing Decision |
+|---|---:|---|
+| Cisplatin | 1005 | Retained |
+| Docetaxel | 1007 | Retained |
+| Docetaxel | 1819 | Stored separately |
+| Nutlin-3a (-) | 1047 | Retained |
+
+The two Docetaxel identifiers were evaluated through an examination
+of cell-line coverage, concentration ranges, overlapping observations,
+and correlations between LN_IC50 measurements.
+
+Drug ID 1007 was retained for the primary analysis, while Drug ID 1819
+was exported separately for potential supplementary analysis.
+
+This decision prevented overlapping Docetaxel measurements from
+introducing repeated observations into the primary analytical dataset.
+
+### Filtered Drug-Response Distribution
+
+| Compound | Drug ID | Observations |
+|---|---:|---:|
+| Cisplatin | 1005 | 760 |
+| Docetaxel | 1007 | 967 |
+| Nutlin-3a (-) | 1047 | 968 |
+| **Total** | | **2,695** |
+
+The filtered drug-response dataset retained six variables relevant
+to compound identification, cell-line identification, and drug
+sensitivity measurement.
+
+The resulting dataset was exported as `gdsc_filtered.csv`.
+
+## 2.3 Identifier Standardization
+
+The acquired datasets used different column names to represent
+cell model identifiers.
+
+| Dataset | Original Identifier | Standardized Identifier |
+|---|---|---|
+| GDSC2 | SANGER_MODEL_ID | model_id |
+| Cell Model Metadata | model_id | model_id |
+| Mutation Summary | model_id | model_id |
+
+Cell model identifiers were standardized to facilitate consistent
+matching across datasets.
+
+Identifier preparation included removing unnecessary whitespace,
+standardizing capitalization, and checking for missing or invalid
+identifiers.
+
+The standardized model identifier was subsequently used as the
+common integration key.
+
+## 2.4 Mutation Data Preparation
+
+The mutation summary dataset was restricted to cell models represented
+within the filtered GDSC2 drug-response dataset.
+
+Mutation records associated with TP53 were extracted using the
+gene_symbol variable.
+
+Information concerning the presence of mutations in other genes
+was retained separately to support mutation-status classification.
+
+The resulting TP53 dataset contained the following characteristics.
+
+| Measurement | Count |
+|---|---:|
+| Total TP53 mutation records | 734 |
+| Unique TP53-recorded cell lines | 645 |
+| Distinct mutation effect categories | 5 |
+| Cell lines containing multiple TP53 records | 84 |
+| Duplicate genomic variants within individual cell lines | 0 |
+
+The filtered mutation records were exported as `tp53_filtered.csv`.
+
+## 2.5 Missing and Unspecified Values
+
+Missing values were evaluated according to their relevance to the
+research objective and the meaning of their absence.
+
+| Variable | Processing Decision |
+|---|---|
+| LN_IC50 | Verified completeness |
+| AUC | Verified completeness |
+| model_id | Verified completeness and consistency |
+| tissue | Verified availability following integration |
+| cancer_type | Verified availability following integration |
+| TP53 mutation information | Preserved missing annotations when no TP53 record existed |
+
+Unspecified protein alterations represented by `p.?` were retained
+within the mutation dataset.
+
+These records contained useful mutation-effect information despite
+the absence of a specified protein-level alteration.
+
+A total of 61 such records were identified across 60 cell lines.
+They were subsequently excluded from rankings of specific protein
+mutations while remaining available for mutation-effect analysis.
+
+Missing TP53 annotations were not automatically interpreted as
+confirmation of wild-type TP53 status.
+
+## 2.6 Processed Dataset Outputs
+
+| Filename | Description |
+|---|---|
+| `gdsc_filtered.csv` | Selected drug-response observations |
+| `docetaxel_alternative.csv` | Alternative Docetaxel measurements associated with Drug ID 1819 |
+| `tp53_filtered.csv` | TP53 mutation records associated with eligible cell models |
+
+The processed datasets established the foundation for subsequent
+data integration and exploratory analysis.
