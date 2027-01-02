@@ -1,0 +1,116 @@
+TP53 AND DRUG RESPONSE
+Reproducing the predictive modeling results without Jupyter
+
+This guide starts from the processed data. It reproduces the 36 model
+comparisons, held-out predictions and subgroup errors. It does not rebuild
+the raw data, regression tests or figures.
+
+1. Choose a working folder
+
+Open Anaconda Prompt in a folder containing these three files.
+
+  tp53_modeling.py          Runs the experiment
+  integrated_dataset.csv    Input with 2,695 rows and 16 columns
+  model_metrics.csv         Reference scores for checking the run
+
+If the CSV is in processed_data, leave it there and use the alternate
+command in step 3. Keep the reference scores outside modeling_results
+because a new run overwrites the four generated files in that directory.
+
+2. Prepare Python
+
+Run these commands once in Anaconda Prompt. The package versions match
+the environment used for the saved results.
+
+  conda create -n tp53_repro python=3.12 pip -y
+  conda activate tp53_repro
+  python -m pip install numpy==2.3.5 pandas==2.2.3 scipy==1.17.0 scikit-learn==1.8.0 joblib==1.5.3 threadpoolctl==3.6.0
+  python -m pip check
+
+In later sessions, activate tp53_repro before running the script.
+To check which interpreter is active, run
+
+  python -c "import sys; print(sys.executable)"
+
+3. Run the experiment
+
+Choose one command according to the input location.
+
+  python tp53_modeling.py integrated_dataset.csv
+
+  python tp53_modeling.py processed_data/integrated_dataset.csv
+
+The script uses five parallel workers. Allow several minutes. Repeat
+numbers can finish out of order. If memory is limited, change n_jobs=5
+to n_jobs=1 in the script. This keeps the same fold assignments.
+
+4. Check the results
+
+The input has 968 unique cell lines. Excluding 18 lines without mutation
+records leaves 950 lines and 2,644 measured responses. The three drugs
+contribute 745 Cisplatin, 949 Docetaxel and 950 Nutlin-3a observations.
+
+Expected files under modeling_results/ (row counts exclude headers)
+
+  metrics.csv          36 rows     Mean scores per drug and candidate
+  repeats.csv         360 rows     Scores from each repeat
+  predictions.csv  26,440 rows     One prediction row per response per repeat
+  errors.csv          109 rows     Errors by mutation status, tissue and profile
+
+Run the following as one line to compare all 36 rows and all three
+metrics against the original scores. The check aligns rows by drug and
+model and permits an absolute numerical difference of 0.000001.
+
+  python -c "import pandas as pd; load=lambda p: pd.read_csv(p).set_index(['Drug','Model']).sort_index(); a=load('model_metrics.csv'); b=load('modeling_results/metrics.csv'); assert len(a)==36 and a.index.is_unique; pd.testing.assert_frame_equal(a,b,check_exact=False,rtol=0,atol=1e-6); print('PASS - all 36 model results match')"
+
+Reference values for Random Forest with tissue and TP53 status (RF_B)
+
+  Drug                 MAE       RMSE        R2
+  Cisplatin          1.2163     1.5514    0.2845
+  Docetaxel          1.1635     1.4693    0.1254
+  Nutlin-3a (-)      0.9403     1.2428    0.5030
+
+If the check fails, confirm the input snapshot, original row order,
+package versions and random seeds before interpreting any differences.
+The exact input file used for the reference run has SHA-256 digest
+2ed50eb72b020e0acc7a78c2480e5cfeba3e4addb88d220c15a15d84f3dfb5af
+A change in line endings alone can change this digest.
+
+5. Understand the experiment
+
+Target     LN_IC50, modeled separately for each drug
+Metric     Mean absolute error (MAE), lower is better
+Secondary  Root mean squared error (RMSE) and R-squared (R2)
+
+  A   Tissue
+  B   Tissue and recorded TP53 status
+  C   Tissue and mutation effect category
+  D   Set C plus the numeric TP53 record count
+
+Ridge uses alpha 1. Random Forest uses 100 trees with at least five
+samples per leaf. Gradient Boosting uses 100 trees, depth 2, learning
+rate 0.05 and at least five samples per leaf. Both tree models use seed 42.
+
+Each of ten repeats partitions sorted patient IDs into five shuffled
+folds using seeds 42 through 51. The same patient stays in one fold
+across drugs. Each encoder learns categories from training rows only.
+The script pools held-out predictions within each repeat, computes its
+scores and then averages the ten scores. AUC and IDs are excluded from
+the predictors. The repeats reuse the same sample. Agreement with the
+reference verifies the calculation, not performance on external data.
+
+6. Raw data and current limits
+
+The source snapshots documented in DATA_PREPARATION.md are
+
+  GDSC2_fitted_dose_response_27Oct23.xlsx
+  model_list_20261013.csv
+  mutations_summary_20260724.zip
+
+The reviewed IntegrateTP53.py exports integrated_responses.csv. Its
+column names, status labels and effect separators differ from the input
+expected by tp53_modeling.py. Renaming that file alone is insufficient.
+For example, the model script expects TP53_Record_Count, TP53_Effects
+and Mutation_Record_Status, with comma-separated effects. The reference
+run used integrated_dataset.csv. Rebuilding that exact input from the
+raw snapshots remains unverified.
